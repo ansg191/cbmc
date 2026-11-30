@@ -1,7 +1,9 @@
 // Declarations of the CPROVER primitives for ordinary compilers and IDEs.
 //
 // This file is generated: the declarations between the two marked sections
-// are copied from src/ansi-c/cprover_builtin_headers.h.
+// are copied from src/ansi-c/cprover_builtin_headers.h. Primitives that CBMC
+// does not declare there, because its type checker handles them itself, are
+// declared by hand before that section.
 //
 // CBMC and goto-cc have these primitives built in and define __CPROVER__ when
 // preprocessing, in which case this header is empty. It still has to be found
@@ -21,6 +23,7 @@
 #ifndef __CPROVER__
 
 #include <stddef.h>
+#include <stdint.h>
 
 #ifdef __cplusplus
 #define __CPROVER_bool bool
@@ -49,5 +52,52 @@
 #define _Bool bool
 extern "C" {
 #endif
+
+// ---- Primitives handled by CBMC's type checker ----
+//
+// These are not declared in cprover_builtin_headers.h. Most of them accept
+// operands of any type, which a C declaration cannot express, so they are
+// macros here; these only exist to give the expressions the right shape and
+// type.
+
+// Helpers for the macros below; not CBMC primitives.
+__CPROVER_bool __CPROVER_header_predicate(int, ...);
+long long __CPROVER_header_value(int, ...);
+
+// Memory safety predicates, taking (pointer) or (pointer, size).
+__CPROVER_bool __CPROVER_r_ok(const void *, ...);
+__CPROVER_bool __CPROVER_w_ok(const void *, ...);
+__CPROVER_bool __CPROVER_rw_ok(const void *, ...);
+
+void *__CPROVER_allocate(__CPROVER_size_t size, __CPROVER_bool zero);
+intmax_t __CPROVER_imaxabs(intmax_t);
+
+// Arithmetic overflow predicates.
+#define __CPROVER_overflow_plus(a, b) __CPROVER_header_predicate(0, (a), (b))
+#define __CPROVER_overflow_minus(a, b) __CPROVER_header_predicate(0, (a), (b))
+#define __CPROVER_overflow_mult(a, b) __CPROVER_header_predicate(0, (a), (b))
+#define __CPROVER_overflow_shl(a, b) __CPROVER_header_predicate(0, (a), (b))
+#define __CPROVER_overflow_unary_minus(a) __CPROVER_header_predicate(0, (a))
+
+// Saturating arithmetic; the result has the type of the operands.
+#define __CPROVER_saturating_plus(a, b) ((a) + (b))
+#define __CPROVER_saturating_minus(a, b) ((a) - (b))
+
+// Equality of two values of the same (possibly compound) type.
+#define __CPROVER_equal(a, b) __CPROVER_header_predicate(0, (a), (b))
+
+#define __CPROVER_enum_is_in_range(e) __CPROVER_header_predicate(0, (e))
+
+// Only meaningful in assigns clauses, which are defined away above.
+#define __CPROVER_typed_target(target) ((void)(target))
+
+// Shadow memory. __CPROVER_get_field yields a value of the field's type; an
+// integer is the closest approximation available here.
+#define __CPROVER_field_decl_local(name, init) ((void)(name), (void)(init))
+#define __CPROVER_field_decl_global(name, init) ((void)(name), (void)(init))
+#define __CPROVER_set_field(pointer, name, value) \
+  ((void)(pointer), (void)(name), (void)(value))
+#define __CPROVER_get_field(pointer, name) \
+  __CPROVER_header_value(0, (pointer), (name))
 
 // ---- begin src/ansi-c/cprover_builtin_headers.h ----
