@@ -1,0 +1,18 @@
+load("//bazel:defs.bzl", "cbmc_tool")
+
+package(default_visibility = ["//visibility:public"])
+
+cbmc_tool(
+    name = "goto-diff",
+    main = "goto_diff_main.cpp",
+    deps = [
+        "//src/analyses",
+        "//src/ansi-c",
+        "//src/assembler",
+        "//src/cpp",
+        "//src/goto-instrument:goto-instrument-lib",
+        "//src/goto-programs",
+        "//src/langapi",
+        "//src/util",
+    ],
+)

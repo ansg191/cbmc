@@ -1,0 +1,32 @@
+load("//bazel:defs.bzl", "cbmc_cc_library")
+
+package(default_visibility = ["//visibility:public"])
+
+filegroup(
+    name = "library_srcs",
+    srcs = glob(["library/*.c"]),
+)
+
+genrule(
+    name = "cprover_library_inc",
+    srcs = [":library_srcs"],
+    outs = ["cprover_library.inc"],
+    cmd = "$(execpath //src/ansi-c:converter) $(SRCS) > $@",
+    tools = ["//src/ansi-c:converter"],
+)
+
+cbmc_cc_library(
+    name = "cpp",
+    srcs = glob(["**/*.cpp"]) + [":cprover_library_inc"],
+    hdrs = glob(
+        ["**/*.h"],
+        exclude = ["library/**"],
+    ),
+    deps = [
+        "//src/ansi-c",
+        "//src/goto-programs",
+        "//src/langapi",
+        "//src/linking",
+        "//src/util",
+    ],
+)

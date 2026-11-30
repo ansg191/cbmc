@@ -1,0 +1,29 @@
+"""Bazel module definition for CBMC.
+
+The CBMC release version is not repeated here: it is read from
+`src/config.inc` at build time (see `//src/util:version_cpp`).
+"""
+
+module(name = "cbmc")
+
+bazel_dep(name = "bazel_skylib", version = "1.9.2")
+bazel_dep(name = "platforms", version = "1.1.0")
+bazel_dep(name = "rules_bison", version = "0.4.bcr.2")
+bazel_dep(name = "rules_cc", version = "0.2.28")
+bazel_dep(name = "rules_flex", version = "0.4.1")
+bazel_dep(name = "rules_m4", version = "0.3.bcr.1")
+bazel_dep(name = "rules_shell", version = "0.10.0")
+
+http_archive = use_repo_rule("@bazel_tools//tools/build_defs/repo:http.bzl", "http_archive")
+
+# MiniSat 2.2.1, the default SAT back-end. Same tarball and patch as used by
+# the CMake and Makefile builds.
+http_archive(
+    name = "minisat2",
+    build_file = "//third_party:minisat2.BUILD.bazel",
+    patch_args = ["-p1"],
+    patches = ["//scripts:minisat-2.2.1-patch"],
+    sha256 = "e54afa3c192c1753bc8075c0c7e126d5c495d9066e3f90a2588091149ac9ca40",
+    strip_prefix = "minisat2-2.2.1",
+    urls = ["http://ftp.debian.org/debian/pool/main/m/minisat2/minisat2_2.2.1.orig.tar.gz"],
+)

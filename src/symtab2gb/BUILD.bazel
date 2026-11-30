@@ -1,0 +1,20 @@
+load("//bazel:defs.bzl", "cbmc_cc_binary")
+
+package(default_visibility = ["//visibility:public"])
+
+cbmc_cc_binary(
+    name = "symtab2gb",
+    srcs = glob([
+        "**/*.cpp",
+        "**/*.h",
+    ]),
+    deps = [
+        "//src/ansi-c",
+        "//src/goto-programs",
+        "//src/json",
+        "//src/json-symtab-language",
+        "//src/langapi",
+        "//src/linking",
+        "//src/util",
+    ],
+)

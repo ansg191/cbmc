@@ -1,0 +1,26 @@
+load("//bazel:defs.bzl", "cbmc_cc_library")
+load("//bazel:parser.bzl", "cbmc_bison", "cbmc_flex")
+
+package(default_visibility = ["//visibility:public"])
+
+cbmc_bison(
+    name = "parser",
+    src = "parser.y",
+    prefix = "json",
+)
+
+cbmc_flex(
+    name = "scanner",
+    src = "scanner.l",
+    prefix = "json",
+)
+
+cbmc_cc_library(
+    name = "json",
+    srcs = glob(["**/*.cpp"]) + [
+        ":parser",
+        ":scanner",
+    ],
+    hdrs = glob(["**/*.h"]),
+    deps = ["//src/util"],
+)

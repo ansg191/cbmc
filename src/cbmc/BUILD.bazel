@@ -1,0 +1,25 @@
+load("//bazel:defs.bzl", "cbmc_tool")
+
+package(default_visibility = ["//visibility:public"])
+
+cbmc_tool(
+    name = "cbmc",
+    main = "cbmc_main.cpp",
+    deps = [
+        "//src/ansi-c",
+        "//src/assembler",
+        "//src/cpp",
+        "//src/goto-checker",
+        "//src/goto-instrument:goto-instrument-lib",
+        "//src/goto-programs",
+        "//src/goto-symex",
+        "//src/json",
+        "//src/json-symtab-language",
+        "//src/langapi",
+        "//src/pointer-analysis",
+        "//src/solvers",
+        "//src/statement-list",
+        "//src/util",
+        "//src/xmllang",
+    ],
+)

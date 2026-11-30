@@ -1,0 +1,21 @@
+load("//bazel:defs.bzl", "cbmc_cc_library")
+
+package(default_visibility = ["//visibility:public"])
+
+# The C++ API of CBMC. Its headers can be included either as
+# <libcprover-cpp/api.h> or, as when the library is installed, as "api.h".
+cbmc_cc_library(
+    name = "cprover-api-cpp",
+    srcs = glob(["**/*.cpp"]),
+    hdrs = glob(["**/*.h"]),
+    includes = ["."],
+    deps = [
+        "//src/ansi-c",
+        "//src/assembler",
+        "//src/goto-checker",
+        "//src/goto-programs",
+        "//src/langapi",
+        "//src/pointer-analysis",
+        "//src/util",
+    ],
+)

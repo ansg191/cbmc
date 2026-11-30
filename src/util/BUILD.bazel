@@ -1,0 +1,40 @@
+load("//bazel:defs.bzl", "cbmc_cc_library")
+
+package(default_visibility = ["//visibility:public"])
+
+# The release number comes from src/config.inc, as in the other build systems.
+# The git revision is only embedded when building with `--config=release`;
+# otherwise it is reported as "n/a", which keeps build outputs cacheable.
+genrule(
+    name = "version_cpp",
+    srcs = ["//src:config.inc"],
+    outs = ["version.cpp"],
+    cmd = "$(location //bazel:generate_version.sh) $(location //src:config.inc) bazel-out/stable-status.txt > $@",
+    stamp = 1,
+    tools = ["//bazel:generate_version.sh"],
+)
+
+# Warning-suppression pragmas, which are also included by the patched sources
+# of third-party SAT solvers.
+cbmc_cc_library(
+    name = "pragma_defs",
+    textual_hdrs = glob(["pragma_*.def"]),
+)
+
+cbmc_cc_library(
+    name = "util",
+    srcs = glob(["**/*.cpp"]) + [":version_cpp"],
+    hdrs = glob(["**/*.h"]),
+    textual_hdrs = glob(
+        ["**/*.def"],
+        exclude = ["pragma_*.def"],
+    ),
+    linkopts = select({
+        "@platforms//os:windows": ["dbghelp.lib"],
+        "//conditions:default": [],
+    }),
+    deps = [
+        ":pragma_defs",
+        "//src/big-int",
+    ],
+)

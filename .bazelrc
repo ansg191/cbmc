@@ -1,0 +1,10 @@
+common --enable_platform_specific_config
+
+# Optimised build with the git revision embedded in `--version` output (as the
+# CMake build does).
+build:release --compilation_mode=opt
+build:release --workspace_status_command=bazel/workspace_status.sh
+
+test --test_output=errors
+
+try-import %workspace%/user.bazelrc

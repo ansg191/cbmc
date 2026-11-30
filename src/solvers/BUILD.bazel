@@ -1,0 +1,47 @@
+load("//bazel:defs.bzl", "cbmc_cc_binary", "cbmc_cc_library")
+
+package(default_visibility = ["//visibility:public"])
+
+# Interfaces to SAT/QBF/BDD back-ends that are not part of this build: only
+# MiniSat 2 (the default SAT back-end) is supported.
+_UNUSED_BACKENDS = [
+    "bdd/miniBDD/example.cpp",
+    "qbf/qbf_bdd_core.cpp",
+    "qbf/qbf_skizzo_core.cpp",
+    "qbf/qbf_squolem.cpp",
+    "qbf/qbf_squolem_core.cpp",
+    "sat/satcheck_booleforce.cpp",
+    "sat/satcheck_glucose.cpp",
+    "sat/satcheck_lingeling.cpp",
+    "sat/satcheck_minisat.cpp",
+    "sat/satcheck_picosat.cpp",
+    "sat/satcheck_zchaff.cpp",
+    "sat/satcheck_zcore.cpp",
+]
+
+cbmc_cc_library(
+    name = "solvers",
+    srcs = glob(
+        ["**/*.cpp"],
+        exclude = _UNUSED_BACKENDS + ["smt2/smt2_solver.cpp"],
+    ),
+    hdrs = glob(["**/*.h"]),
+    defines = [
+        "HAVE_MINISAT2",
+        "SATCHECK_MINISAT2",
+    ],
+    textual_hdrs = glob(["**/*.def"]) + ["bdd/miniBDD/miniBDD.inc"],
+    deps = [
+        "//src/util",
+        "@minisat2",
+    ],
+)
+
+cbmc_cc_binary(
+    name = "smt2_solver",
+    srcs = ["smt2/smt2_solver.cpp"],
+    deps = [
+        ":solvers",
+        "//src/util",
+    ],
+)
