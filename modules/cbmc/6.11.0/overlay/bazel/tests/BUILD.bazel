@@ -4,6 +4,8 @@ These only check that the built artefacts are usable; CBMC's unit and
 regression test suites are not run by Bazel.
 """
 
+load("@bazel_skylib//rules:build_test.bzl", "build_test")
+load("@rules_cc//cc:cc_library.bzl", "cc_library")
 load("@rules_cc//cc:cc_test.bzl", "cc_test")
 load("@rules_shell//shell:sh_test.bzl", "sh_test")
 
@@ -31,4 +33,43 @@ cc_test(
     cxxopts = ["-std=c++17"],
     data = ["smoke.c"],
     deps = ["//:cprover-api-cpp"],
+)
+
+# <cprover.h> must be empty under CBMC...
+sh_test(
+    name = "cprover_header_cbmc_test",
+    srcs = ["cbmc_smoke_test.sh"],
+    args = [
+        "$(rootpath //:cbmc)",
+        "$(rootpath header.c)",
+        "$(rootpath //:cprover.h)",
+    ],
+    data = [
+        "header.c",
+        "//:cbmc",
+        "//:cprover.h",
+    ],
+)
+
+# ...and make the primitives acceptable to ordinary C and C++ compilers.
+cc_library(
+    name = "cprover_header_compiles",
+    srcs = [
+        "header.c",
+        "header.cpp",
+    ],
+    copts = select({
+        "@rules_cc//cc/compiler:msvc-cl": [],
+        "//conditions:default": [
+            "-Wall",
+            "-Wpedantic",
+            "-Werror",
+        ],
+    }),
+    deps = ["//:cprover_header"],
+)
+
+build_test(
+    name = "cprover_header_compile_test",
+    targets = [":cprover_header_compiles"],
 )

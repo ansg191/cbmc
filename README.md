@@ -25,6 +25,8 @@ Public targets:
 | `@cbmc//:cbmc`, `@cbmc//:goto-cc`, `@cbmc//:goto-instrument`, ... | command-line tools |
 | `@cbmc//:goto-gcc`, `@cbmc//:goto-ld` | `goto-cc` under its gcc/ld names |
 | `@cbmc//:cprover-api-cpp` | the C++ API (`#include "api.h"`) |
+| `@cbmc//:cprover_header` | `<cprover.h>`: declares `__CPROVER_assume` etc. for ordinary compilers and IDEs |
+| `@cbmc//:cprover.h` | that header as a file, to pass its directory to `cbmc -I` |
 
 `cbmc` and `goto-cc` run the system C compiler to preprocess C sources, so
 actions that pass them `.c` files need a compiler on `PATH`.
@@ -39,5 +41,5 @@ common --registry=https://bcr.bazel.build
 ## Not included
 
 JBMC, the unit and regression test suites, `memory-analyzer` outside x86-64
-Linux, and SAT back-ends other than MiniSat 2. Only two smoke tests are
+Linux, and SAT back-ends other than MiniSat 2. Only a few smoke tests are
 provided (`@cbmc//bazel/tests/...`).

@@ -83,9 +83,11 @@ cbmc_cc_binary(
     ],
 )
 
+# The declarations of the CPROVER primitives are also turned into a header
+# for ordinary compilers.
 exports_files(
-    ["file_converter.h"],
-    visibility = ["//unit:__subpackages__"],
+    ["cprover_builtin_headers.h"],
+    visibility = ["//bazel/cprover_header:__pkg__"],
 )
 
 filegroup(
