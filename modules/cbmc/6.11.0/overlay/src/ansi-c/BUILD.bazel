@@ -90,6 +90,17 @@ exports_files(
     visibility = ["//bazel/cprover_header:__pkg__"],
 )
 
+# Sources that give meaning to primitives which are not declared in
+# cprover_builtin_headers.h; used to check that header for completeness.
+filegroup(
+    name = "typecheck_builtin_srcs",
+    srcs = [
+        "c_typecheck_expr.cpp",
+        "c_typecheck_shadow_memory_builtin.cpp",
+    ],
+    visibility = ["//bazel/tests:__pkg__"],
+)
+
 filegroup(
     name = "library_srcs",
     srcs = glob(["library/*.c"]),

@@ -83,6 +83,20 @@ build_test(
     targets = [":cprover_header_compiles"],
 )
 
+# The hand-written part of <cprover.h> must keep up with the type checker.
+sh_test(
+    name = "cprover_header_coverage_test",
+    srcs = ["cprover_header_coverage_test.sh"],
+    args = [
+        "$(rootpath //:cprover.h)",
+        "$(rootpaths //src/ansi-c:typecheck_builtin_srcs)",
+    ],
+    data = [
+        "//:cprover.h",
+        "//src/ansi-c:typecheck_builtin_srcs",
+    ],
+)
+
 # cbmc_test: preprocessing happens at build time with the C toolchain, using
 # headers and include paths from deps.
 cc_library(

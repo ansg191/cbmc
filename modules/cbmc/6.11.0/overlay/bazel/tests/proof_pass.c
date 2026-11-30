@@ -26,5 +26,12 @@ int main(void)
   __CPROVER_assume(x > 0 && x < PROOF_LIMIT);
   __CPROVER_assert(x + 1 <= PROOF_LIMIT, "x stays within the limit");
   __CPROVER_assert(PREPROCESSED_FOR_CBMC, "preprocessed with __CPROVER__");
+
+  // Primitives that CBMC's type checker handles itself, which <cprover.h>
+  // has to declare by hand.
+  __CPROVER_assert(__CPROVER_r_ok(&x, sizeof(x)), "x is readable");
+  __CPROVER_assert(__CPROVER_w_ok(&x), "x is writeable");
+  __CPROVER_assert(!__CPROVER_overflow_plus(x, 1), "x + 1 does not overflow");
+  __CPROVER_assert(__CPROVER_saturating_plus(x, 1) == x + 1, "no saturation");
   return 0;
 }
