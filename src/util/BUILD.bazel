@@ -3,15 +3,14 @@ load("//bazel:defs.bzl", "cbmc_cc_library")
 package(default_visibility = ["//visibility:public"])
 
 # The release number comes from src/config.inc, as in the other build systems.
-# The git revision is only embedded when building with `--config=release`;
-# otherwise it is reported as "n/a", which keeps build outputs cacheable.
+# The git revision that the CMake build appends is reported as "n/a": the
+# module is built from a release archive, which has no git metadata.
 genrule(
     name = "version_cpp",
     srcs = ["//src:config.inc"],
     outs = ["version.cpp"],
-    cmd = "$(location //bazel:generate_version.sh) $(location //src:config.inc) bazel-out/stable-status.txt > $@",
-    stamp = 1,
-    tools = ["//bazel:generate_version.sh"],
+    cmd = "release=$$(sed -n 's/^CBMC_VERSION *= *\\([0-9.]*\\).*/\\1/p' $<) && " +
+          "echo \"const char *CBMC_VERSION=\\\"$$release (n/a)\\\";\" > $@",
 )
 
 # Warning-suppression pragmas, which are also included by the patched sources

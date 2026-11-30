@@ -1,10 +1,9 @@
-"""Bazel module definition for CBMC.
+"""Bazel module definition for CBMC."""
 
-The CBMC release version is not repeated here: it is read from
-`src/config.inc` at build time (see `//src/util:version_cpp`).
-"""
-
-module(name = "cbmc")
+module(
+    name = "cbmc",
+    version = "6.11.0",
+)
 
 bazel_dep(name = "bazel_skylib", version = "1.9.2")
 bazel_dep(name = "platforms", version = "1.1.0")
