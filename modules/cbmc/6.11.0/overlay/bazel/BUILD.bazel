@@ -15,7 +15,9 @@ bzl_library(
     visibility = ["//visibility:public"],
     deps = [
         "@rules_cc//cc:action_names_bzl",
+        "@rules_cc//cc:cc_library",
         "@rules_cc//cc:find_cc_toolchain_bzl",
-        "@rules_cc//cc/common",
+        "@rules_cc//cc/common:cc_common",
+        "@rules_cc//cc/common:cc_info",
     ],
 )

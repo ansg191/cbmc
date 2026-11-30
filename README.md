@@ -49,6 +49,10 @@ cbmc_test(
 `deps` only provide headers, include paths and defines; nothing is linked.
 Use `expected_result = "failure"` for proofs that must find a violation.
 
+`cbmc_test` also declares a `cc_library` named `<name>_cc` with the same
+sources, so that IDEs analyse them and the ordinary compiler checks them. Pass
+`ide_library = False` for sources that only CBMC can parse.
+
 This branch can also be used as a registry directly, for testing:
 
 ```

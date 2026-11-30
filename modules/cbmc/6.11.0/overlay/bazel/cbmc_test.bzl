@@ -22,9 +22,17 @@ cbmc_test(
 `__CPROVER__` is defined while preprocessing, as CBMC itself would do. CBMC
 assumes the architecture it was built for; when the C toolchain targets
 another one, pass the matching `--arch`/`--os` in `args`.
+
+IDEs only analyse C sources that belong to a `cc_*` target, so `cbmc_test`
+also declares a `cc_library` named `<name>_cc` with the same sources,
+dependencies and options. Besides making the sources known to the IDE, it
+checks that they are accepted by the ordinary compiler (they are compiled
+without `__CPROVER__`, which is what `@cbmc//:cprover_header` is for). Set
+`ide_library = False` for sources that only CBMC can parse.
 """
 
 load("@rules_cc//cc:action_names.bzl", "ACTION_NAMES")
+load("@rules_cc//cc:cc_library.bzl", "cc_library")
 load("@rules_cc//cc:find_cc_toolchain.bzl", "find_cc_toolchain", "use_cc_toolchain")
 load("@rules_cc//cc/common:cc_common.bzl", "cc_common")
 load("@rules_cc//cc/common:cc_info.bzl", "CcInfo")
@@ -161,7 +169,7 @@ fi
         OutputGroupInfo(preprocessed = depset(preprocessed)),
     ]
 
-cbmc_test = rule(
+_cbmc_test = rule(
     implementation = _cbmc_test_impl,
     doc = """Verifies C sources with CBMC.
 
@@ -203,3 +211,54 @@ matches `expected_result`. Options for CBMC go into `args`.""",
     toolchains = use_cc_toolchain(),
     test = True,
 )
+
+def cbmc_test(
+        name,
+        srcs,
+        deps = [],
+        copts = [],
+        defines = [],
+        ide_library = True,
+        **kwargs):
+    """Verifies C sources with CBMC.
+
+    The sources are preprocessed with the C toolchain selected by Bazel, so
+    no compiler is needed when the test runs. The test passes if CBMC's
+    verdict matches `expected_result`. Options for CBMC go into `args`.
+
+    Args:
+      name: name of the test.
+      srcs: C sources to verify; all are passed to one cbmc invocation.
+      deps: `cc_library` targets whose headers, include paths and defines are
+        needed to preprocess `srcs`. They are not linked: functions without a
+        definition in `srcs` are treated by CBMC as returning arbitrary
+        values.
+      copts: additional compiler options for preprocessing.
+      defines: additional preprocessor definitions (`NAME` or `NAME=value`).
+      ide_library: whether to also declare the `cc_library` `<name>_cc`
+        holding `srcs`, which makes them known to IDEs and compiles them with
+        the ordinary compiler.
+      **kwargs: `expected_result` ("success" or "failure"), `data`, and
+        attributes common to all tests (`args`, `size`, `tags`, ...).
+    """
+    _cbmc_test(
+        name = name,
+        srcs = srcs,
+        deps = deps,
+        copts = copts,
+        defines = defines,
+        **kwargs
+    )
+
+    if ide_library:
+        cc_library(
+            name = name + "_cc",
+            srcs = srcs,
+            copts = copts,
+            local_defines = defines,
+            tags = kwargs.get("tags", []),
+            target_compatible_with = kwargs.get("target_compatible_with", []),
+            testonly = True,
+            visibility = ["//visibility:private"],
+            deps = deps,
+        )
