@@ -1,0 +1,19 @@
+load("//bazel:defs.bzl", "cbmc_tool")
+
+package(default_visibility = ["//visibility:public"])
+
+# memory-analyzer drives gdb and is only supported on x86 Linux.
+cbmc_tool(
+    name = "memory-analyzer",
+    main = "memory_analyzer_main.cpp",
+    target_compatible_with = [
+        "@platforms//os:linux",
+        "@platforms//cpu:x86_64",
+    ],
+    deps = [
+        "//src/ansi-c",
+        "//src/goto-programs",
+        "//src/langapi",
+        "//src/util",
+    ],
+)

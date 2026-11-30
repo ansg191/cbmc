@@ -1,0 +1,54 @@
+"""Public targets of the CBMC module.
+
+Dependents should use these aliases rather than the targets below //src,
+whose layout follows the upstream source tree and may change between
+releases.
+"""
+
+package(default_visibility = ["//visibility:public"])
+
+# Command-line tools.
+[
+    alias(
+        name = tool,
+        actual = "//src/{0}:{0}".format(tool),
+    )
+    for tool in [
+        "cbmc",
+        "cprover",
+        "crangler",
+        "goto-analyzer",
+        "goto-bmc",
+        "goto-cc",
+        "goto-diff",
+        "goto-harness",
+        "goto-inspect",
+        "goto-instrument",
+        "goto-synthesizer",
+        "symtab2gb",
+    ]
+]
+
+# goto-cc under the names that make it behave as gcc and ld respectively.
+[
+    alias(
+        name = tool,
+        actual = "//src/goto-cc:" + tool,
+    )
+    for tool in [
+        "goto-gcc",
+        "goto-ld",
+    ]
+]
+
+alias(
+    name = "smt2_solver",
+    actual = "//src/solvers:smt2_solver",
+)
+
+# The C++ API (src/libcprover-cpp), included as "api.h" or
+# <libcprover-cpp/api.h>.
+alias(
+    name = "cprover-api-cpp",
+    actual = "//src/libcprover-cpp:cprover-api-cpp",
+)

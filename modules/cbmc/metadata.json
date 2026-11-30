@@ -1,0 +1,11 @@
+{
+    "homepage": "https://www.cprover.org/cbmc/",
+    "maintainers": [],
+    "repository": [
+        "github:diffblue/cbmc"
+    ],
+    "versions": [
+        "6.11.0"
+    ],
+    "yanked_versions": {}
+}

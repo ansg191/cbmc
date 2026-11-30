@@ -1,0 +1,37 @@
+load("//bazel:defs.bzl", "cbmc_tool", "executable_symlink")
+
+package(default_visibility = ["//visibility:public"])
+
+cbmc_tool(
+    name = "goto-cc",
+    main = "goto_cc_main.cpp",
+    deps = [
+        "//src/ansi-c",
+        "//src/cpp",
+        "//src/goto-programs",
+        "//src/json",
+        "//src/langapi",
+        "//src/linking",
+        "//src/util",
+    ],
+)
+
+# goto-cc emulates different compilers and linkers depending on the name it is
+# invoked as.
+[
+    executable_symlink(
+        name = name,
+        actual = ":goto-cc",
+    )
+    for name in [
+        "goto-gcc",
+        "goto-ld",
+    ]
+]
+
+executable_symlink(
+    name = "goto-cl",
+    out = "goto-cl.exe",
+    actual = ":goto-cc",
+    target_compatible_with = ["@platforms//os:windows"],
+)
