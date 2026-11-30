@@ -8,3 +8,14 @@ bzl_library(
     ],
     visibility = ["//visibility:public"],
 )
+
+bzl_library(
+    name = "cbmc_test",
+    srcs = ["cbmc_test.bzl"],
+    visibility = ["//visibility:public"],
+    deps = [
+        "@rules_cc//cc:action_names_bzl",
+        "@rules_cc//cc:find_cc_toolchain_bzl",
+        "@rules_cc//cc/common",
+    ],
+)

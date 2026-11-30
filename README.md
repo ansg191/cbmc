@@ -28,8 +28,26 @@ Public targets:
 | `@cbmc//:cprover_header` | `<cprover.h>`: declares `__CPROVER_assume` etc. for ordinary compilers and IDEs |
 | `@cbmc//:cprover.h` | that header as a file, to pass its directory to `cbmc -I` |
 
-`cbmc` and `goto-cc` run the system C compiler to preprocess C sources, so
-actions that pass them `.c` files need a compiler on `PATH`.
+`cbmc` and `goto-cc` run `gcc` or `clang` from `PATH` to preprocess C sources.
+Where there is none (hermetic C toolchains), use `cbmc_test`, which
+preprocesses with the C toolchain Bazel selected:
+
+```starlark
+load("@cbmc//bazel:cbmc_test.bzl", "cbmc_test")
+
+cbmc_test(
+    name = "parser_proof",
+    srcs = ["parser_harness.c"],
+    args = ["--unwind", "10", "--bounds-check"],
+    deps = [
+        ":parser_hdrs",
+        "@cbmc//:cprover_header",
+    ],
+)
+```
+
+`deps` only provide headers, include paths and defines; nothing is linked.
+Use `expected_result = "failure"` for proofs that must find a violation.
 
 This branch can also be used as a registry directly, for testing:
 

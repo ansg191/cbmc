@@ -1,0 +1,6 @@
+#ifndef PROOF_LIMITS_H
+#define PROOF_LIMITS_H
+
+#define PROOF_LIMIT 100
+
+#endif // PROOF_LIMITS_H
