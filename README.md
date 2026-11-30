@@ -56,7 +56,9 @@ cbmc_test(
 Use `expected_result = "failure"` for proofs that must find a violation.
 `args` are passed to `cbmc` running on a goto binary, so options that affect
 parsing (`-D`, `--arch`, ...) have no effect there; use `copts`/`defines`.
-The test fails if `cbmc` reports a preprocessing failure at run time.
+`cbmc` is run with `--no-library`, so it never runs a compiler at test time,
+even where one is installed; a library function still lacking a body is
+reported by its "no body for callee" check.
 
 `cbmc_test` also declares a `cc_library` named `<name>_cc` with the same
 sources, so that IDEs analyse them and the ordinary compiler checks them. Pass

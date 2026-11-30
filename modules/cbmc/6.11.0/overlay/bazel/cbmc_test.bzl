@@ -10,8 +10,10 @@ without a body.
 `cbmc_test` therefore does both steps at build time with the C toolchain
 Bazel has selected: the sources are preprocessed and compiled into a goto
 binary, to which the library models are added. The test then runs CBMC on
-that goto binary, which needs no compiler, and fails if CBMC attempts to run
-one after all.
+that goto binary with `--no-library`, so that it never looks for further
+models and hence never runs a compiler, whether or not one happens to be
+installed. A library function that is still without a body at that point is
+reported by CBMC's "no body for callee" check.
 
 Example:
 
@@ -250,7 +252,12 @@ def _cbmc_test_impl(ctx):
 
     # Paths are relative to the test's working directory, the main
     # repository's directory in the runfiles tree.
-    command = [ctx.executable._cbmc.short_path, goto_binary.short_path]
+    #
+    # The library models were added when the goto binary was built.
+    # --no-library keeps cbmc from looking for more of them, which would make
+    # it run whatever gcc or clang is on PATH and so make the result depend on
+    # the machine the test runs on.
+    command = [ctx.executable._cbmc.short_path, "--no-library", goto_binary.short_path]
     runner = ctx.actions.declare_file(ctx.label.name + ".sh")
     ctx.actions.write(
         output = runner,
@@ -260,10 +267,9 @@ output="${{TEST_TMPDIR:-/tmp}}/cbmc_output.$$"
 {command} "$@" > "$output" 2>&1
 status=$?
 
-# A function for which CBMC has a model but which the goto binary lacks
-# (because an option given here introduced a call to it) makes CBMC run a
-# compiler now. Should that fail, CBMC only says so and continues with the
-# function left without a body, so treat it as an error.
+# --no-library should make this impossible, but should cbmc ever try and fail
+# to preprocess a library model, it only says so and continues with the
+# function left without a body. Treat that as an error.
 preprocessing_failed=0
 while IFS= read -r line; do
   printf '%s\\n' "$line"
