@@ -8,6 +8,7 @@ load("@bazel_skylib//rules:build_test.bzl", "build_test")
 load("@rules_cc//cc:cc_library.bzl", "cc_library")
 load("@rules_cc//cc:cc_test.bzl", "cc_test")
 load("@rules_shell//shell:sh_test.bzl", "sh_test")
+load("//bazel:cbmc_test.bzl", "cbmc_test")
 
 # Runs the cbmc executable on a program with one failing and one passing
 # assertion.
@@ -72,4 +73,29 @@ cc_library(
 build_test(
     name = "cprover_header_compile_test",
     targets = [":cprover_header_compiles"],
+)
+
+# cbmc_test: preprocessing happens at build time with the C toolchain, using
+# headers and include paths from deps.
+cc_library(
+    name = "proof_limits",
+    hdrs = ["proof_limits.h"],
+)
+
+cbmc_test(
+    name = "cbmc_test_pass_test",
+    srcs = ["proof_pass.c"],
+    args = ["--bounds-check"],
+    defines = ["PROOF_FROM_DEFINES"],
+    deps = [
+        ":proof_limits",
+        "//:cprover_header",
+    ],
+)
+
+cbmc_test(
+    name = "cbmc_test_expected_failure_test",
+    srcs = ["header.c"],
+    expected_result = "failure",
+    deps = ["//:cprover_header"],
 )
