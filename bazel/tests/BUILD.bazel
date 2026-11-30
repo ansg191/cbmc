@@ -25,6 +25,14 @@ sh_test(
     ],
 )
 
+# smoke.c is only used as data by the tests around here; this makes it known
+# to IDEs and checks that an ordinary compiler accepts it.
+cc_library(
+    name = "smoke_cc",
+    srcs = ["smoke.c"],
+    testonly = True,
+)
+
 # Uses the C++ API the way a dependent module would: through the public alias
 # and without CBMC's own compiler flags.
 cc_test(
@@ -87,8 +95,6 @@ cbmc_test(
     srcs = ["proof_pass.c"],
     args = ["--bounds-check"],
     defines = ["PROOF_FROM_DEFINES"],
-    # The source insists on being preprocessed with __CPROVER__ defined.
-    ide_library = False,
     deps = [
         ":proof_limits",
         "//:cprover_header",
