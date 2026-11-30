@@ -6,7 +6,7 @@
         "BUILD.bazel": "sha256-ohcjN+fuW/U9TGzXENVOFmYJPMKzBzJaQpI+ltCDB9c=",
         "MODULE.bazel": "sha256-Mg55lqWcVLwqaP01KnsBofduwPPJcwEAsPZgZD43kko=",
         "bazel/BUILD.bazel": "sha256-ScXBb40idEJ3BXuSKkT9JPeRNDu03WfRqVyfwJREIjA=",
-        "bazel/cbmc_test.bzl": "sha256-nv/bEEQv3QV7SRx23Pz7tiLGimzaWZYBg3oREdE43yU=",
+        "bazel/cbmc_test.bzl": "sha256-64fRsUdpBzXK54O6aZCBxvjQ/YCRXUSpGLSpcNDn4f8=",
         "bazel/cprover_header/BUILD.bazel": "sha256-T3VzPErEk/bi++Rb8aodOpeJJTyG3B558zh1uMfbPKs=",
         "bazel/cprover_header/prefix.h.in": "sha256-n0x16L6uzYQRq+PKUeKz9S1s2BCzb+ZipSnd3626p4A=",
         "bazel/cprover_header/suffix.h.in": "sha256-eCDJxlnrGZFYoNjvW3Bni5wmWVlHkCl1/GPUXiVhSGs=",

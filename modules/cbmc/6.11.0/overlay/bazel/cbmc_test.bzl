@@ -342,10 +342,15 @@ matches `expected_result`. Options for CBMC go into `args`.""",
             default = "success",
             values = _EXIT_CODES.keys(),
         ),
+        # All three tools are built for the execution platform, also cbmc,
+        # which is run by the test rather than by a build action: it analyses
+        # the program instead of being part of it, and takes the description
+        # of the architecture from the goto binary. Using one configuration
+        # for all of them also means CBMC is built only once.
         "_cbmc": attr.label(
             default = Label("//:cbmc"),
             executable = True,
-            cfg = "target",
+            cfg = "exec",
         ),
         "_goto_cc": attr.label(
             default = Label("//:goto-cc"),
