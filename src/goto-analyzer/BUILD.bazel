@@ -1,0 +1,19 @@
+load("//bazel:defs.bzl", "cbmc_tool")
+
+package(default_visibility = ["//visibility:public"])
+
+cbmc_tool(
+    name = "goto-analyzer",
+    main = "goto_analyzer_main.cpp",
+    deps = [
+        "//src/analyses",
+        "//src/ansi-c",
+        "//src/assembler",
+        "//src/cpp",
+        "//src/goto-checker",
+        "//src/goto-programs",
+        "//src/json",
+        "//src/langapi",
+        "//src/util",
+    ],
+)

@@ -1,0 +1,18 @@
+load("//bazel:defs.bzl", "cbmc_cc_library")
+
+package(default_visibility = ["//visibility:public"])
+
+cbmc_cc_library(
+    name = "goto-checker",
+    srcs = glob(["**/*.cpp"]),
+    hdrs = glob(["**/*.h"]),
+    deps = [
+        "//src/assembler",
+        "//src/goto-programs",
+        "//src/goto-symex",
+        "//src/langapi",
+        "//src/linking",
+        "//src/solvers",
+        "//src/util",
+    ],
+)

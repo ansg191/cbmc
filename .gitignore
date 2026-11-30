@@ -166,3 +166,8 @@ dist/
 
 # auto generated documentation
 doc/html/
+
+# Bazel output symlinks, local settings and IDE project data
+/bazel-*
+/user.bazelrc
+/.clwb/

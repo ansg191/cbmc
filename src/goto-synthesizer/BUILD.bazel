@@ -1,0 +1,22 @@
+load("//bazel:defs.bzl", "cbmc_tool")
+
+package(default_visibility = ["//visibility:public"])
+
+cbmc_tool(
+    name = "goto-synthesizer",
+    main = "goto_synthesizer_main.cpp",
+    deps = [
+        "//src/analyses",
+        "//src/ansi-c",
+        "//src/assembler",
+        "//src/cbmc:cbmc-lib",
+        "//src/cpp",
+        "//src/goto-checker",
+        "//src/goto-instrument:goto-instrument-lib",
+        "//src/goto-programs",
+        "//src/langapi",
+        "//src/pointer-analysis",
+        "//src/solvers",
+        "//src/util",
+    ],
+)

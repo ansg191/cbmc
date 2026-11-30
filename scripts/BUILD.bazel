@@ -1,0 +1,4 @@
+exports_files([
+    "ls_parse.py",
+    "minisat-2.2.1-patch",
+])

@@ -1,0 +1,5 @@
+# CMake build directories
+build
+build-debug
+# JBMC is not built with Bazel
+jbmc

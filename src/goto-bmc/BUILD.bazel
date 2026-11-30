@@ -1,0 +1,15 @@
+load("//bazel:defs.bzl", "cbmc_cc_binary")
+
+package(default_visibility = ["//visibility:public"])
+
+cbmc_cc_binary(
+    name = "goto-bmc",
+    srcs = glob([
+        "**/*.cpp",
+        "**/*.h",
+    ]),
+    deps = [
+        "//src/libcprover-cpp:cprover-api-cpp",
+        "//src/util",
+    ],
+)

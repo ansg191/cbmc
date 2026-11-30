@@ -1,0 +1,19 @@
+load("//bazel:defs.bzl", "cbmc_cc_binary")
+
+package(default_visibility = ["//visibility:public"])
+
+cbmc_cc_binary(
+    name = "goto-harness",
+    srcs = glob([
+        "**/*.cpp",
+        "**/*.h",
+    ]),
+    deps = [
+        "//src/ansi-c",
+        "//src/goto-instrument:goto-instrument-lib",
+        "//src/goto-programs",
+        "//src/json",
+        "//src/json-symtab-language",
+        "//src/util",
+    ],
+)

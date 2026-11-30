@@ -1,0 +1,36 @@
+load("//bazel:defs.bzl", "cbmc_cc_library", "package_include_copts")
+
+exports_files(["config.inc"])
+
+# The sources in these directories depend on each other cyclically (for
+# example, goto-programs uses analyses, which in turn uses goto-programs).
+# The Makefile build resolves this with `--start-group`/`--end-group` and the
+# CMake build with `--whole-archive`; Bazel does not permit cycles between
+# targets, so these directories are compiled into a single library instead.
+#
+# Each directory provides an alias of its own name for this target (e.g.
+# //src/goto-programs), which is what dependents should refer to.
+_CORE_DIRECTORIES = [
+    "analyses",
+    "ansi-c",
+    "goto-programs",
+    "goto-symex",
+    "linking",
+    "pointer-analysis",
+]
+
+cbmc_cc_library(
+    name = "core",
+    srcs = ["//src/{}:srcs".format(d) for d in _CORE_DIRECTORIES],
+    hdrs = ["//src/{}:hdrs".format(d) for d in _CORE_DIRECTORIES],
+    # ansi-c is the only one of these directories with generated sources.
+    copts = package_include_copts("//src/ansi-c"),
+    visibility = ["//visibility:public"],
+    deps = [
+        "//src/json",
+        "//src/langapi",
+        "//src/solvers",
+        "//src/util",
+        "//src/xmllang",
+    ],
+)

@@ -1,0 +1,22 @@
+load("//bazel:defs.bzl", "cbmc_tool")
+
+package(default_visibility = ["//visibility:public"])
+
+cbmc_tool(
+    name = "cprover",
+    lib_srcs = glob(
+        [
+            "**/*.c",
+            "**/*.cpp",
+        ],
+        exclude = ["cprover_main.cpp"],
+    ),
+    main = "cprover_main.cpp",
+    deps = [
+        "//src/ansi-c",
+        "//src/goto-programs",
+        "//src/langapi",
+        "//src/solvers",
+        "//src/util",
+    ],
+)

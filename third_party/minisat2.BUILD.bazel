@@ -1,0 +1,29 @@
+"""Build file for MiniSat 2.2.1.
+
+CBMC only uses part of MiniSat, so only those parts are built (this mirrors
+`scripts/minisat2_CMakeLists.txt`).
+"""
+
+load("@rules_cc//cc:cc_library.bzl", "cc_library")
+
+cc_library(
+    name = "minisat2",
+    srcs = [
+        "minisat/core/Solver.cc",
+        "minisat/simp/SimpSolver.cc",
+        "minisat/utils/Options.cc",
+    ],
+    hdrs = glob(["minisat/**/*.h"]),
+    copts = select({
+        "@rules_cc//cc/compiler:msvc-cl": ["/w"],
+        "//conditions:default": ["-w"],
+    }),
+    defines = [
+        "__STDC_FORMAT_MACROS",
+        "__STDC_LIMIT_MACROS",
+    ],
+    includes = ["."],
+    visibility = ["//visibility:public"],
+    # The CBMC patch makes MiniSat's headers include <util/pragma_*.def>.
+    deps = ["@cbmc//src/util:pragma_defs"],
+)

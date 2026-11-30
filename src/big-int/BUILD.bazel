@@ -1,0 +1,15 @@
+load("//bazel:defs.bzl", "cbmc_cc_library")
+
+package(default_visibility = ["//visibility:public"])
+
+cbmc_cc_library(
+    name = "big-int",
+    srcs = [
+        "bigint.cc",
+        "bigint-func.cc",
+    ],
+    hdrs = [
+        "allocainc.h",
+        "bigint.hh",
+    ],
+)

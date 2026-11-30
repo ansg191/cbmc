@@ -1,0 +1,23 @@
+load("//bazel:defs.bzl", "cbmc_tool")
+load("//bazel:parser.bzl", "cbmc_flex")
+
+package(default_visibility = ["//visibility:public"])
+
+cbmc_flex(
+    name = "scanner",
+    src = "scanner.l",
+    prefix = "c",
+)
+
+cbmc_tool(
+    name = "crangler",
+    lib_srcs = glob(
+        ["**/*.cpp"],
+        exclude = ["crangler_main.cpp"],
+    ) + [":scanner"],
+    main = "crangler_main.cpp",
+    deps = [
+        "//src/json",
+        "//src/util",
+    ],
+)

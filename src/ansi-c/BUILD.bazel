@@ -1,0 +1,112 @@
+load("//bazel:defs.bzl", "cbmc_cc_binary", "file_to_inc")
+load("//bazel:parser.bzl", "cbmc_bison", "cbmc_flex")
+
+package(default_visibility = ["//visibility:public"])
+
+# This directory is part of a dependency cycle and is therefore compiled as
+# part of //src:core; see the comment there.
+alias(
+    name = "ansi-c",
+    actual = "//src:core",
+)
+
+# Declarations of built-in functions, which are embedded into the binary as
+# character arrays rather than compiled.
+_BUILTIN_HEADERS = glob(["compiler_headers/*.h"]) + ["cprover_builtin_headers.h"]
+
+filegroup(
+    name = "srcs",
+    srcs = glob(
+        ["**/*.cpp"],
+        exclude = [
+            "file_converter.cpp",
+            "library/converter.cpp",
+        ],
+    ) + [
+        "parser_static.inc",
+        ":cprover_library_inc",
+        ":parser_src",
+        ":scanner",
+    ] + [header[:-len(".h")] + ".inc" for header in _BUILTIN_HEADERS],
+    visibility = ["//src:__pkg__"],
+)
+
+filegroup(
+    name = "hdrs",
+    srcs = glob(
+        ["**/*.h"],
+        exclude = _BUILTIN_HEADERS + [
+            "file_converter.h",
+            "library/**",
+        ],
+    ) + [":parser_hdr"],
+    visibility = ["//src:__pkg__"],
+)
+
+cbmc_bison(
+    name = "parser",
+    src = "parser.y",
+    prefix = "ansi_c",
+)
+
+filegroup(
+    name = "parser_src",
+    srcs = [":parser"],
+    output_group = "srcs",
+)
+
+filegroup(
+    name = "parser_hdr",
+    srcs = [":parser"],
+    output_group = "hdrs",
+)
+
+cbmc_flex(
+    name = "scanner",
+    src = "scanner.l",
+    prefix = "ansi_c",
+)
+
+# Converts the C models of library functions into an initialiser for a table
+# of function names and bodies.
+cbmc_cc_binary(
+    name = "converter",
+    srcs = ["library/converter.cpp"],
+)
+
+# Converts arbitrary files into character-array initialisers.
+cbmc_cc_binary(
+    name = "file_converter",
+    srcs = [
+        "file_converter.cpp",
+        "file_converter.h",
+    ],
+)
+
+exports_files(
+    ["file_converter.h"],
+    visibility = ["//unit:__subpackages__"],
+)
+
+filegroup(
+    name = "library_srcs",
+    srcs = glob(["library/*.c"]),
+)
+
+genrule(
+    name = "cprover_library_inc",
+    srcs = [":library_srcs"],
+    outs = ["cprover_library.inc"],
+    cmd = "$(execpath :converter) $(SRCS) > $@",
+    tools = [":converter"],
+)
+
+[
+    file_to_inc(
+        name = header[:-len(".h")].replace("/", "_") + "_inc",
+        src = header,
+        out = header[:-len(".h")] + ".inc",
+        tool = ":file_converter",
+    )
+    for header in _BUILTIN_HEADERS
+]

@@ -1,0 +1,16 @@
+load("//bazel:defs.bzl", "cbmc_cc_library")
+
+package(default_visibility = ["//visibility:public"])
+
+cbmc_cc_library(
+    name = "json-symtab-language",
+    srcs = glob(["**/*.cpp"]),
+    hdrs = glob(["**/*.h"]),
+    deps = [
+        "//src/goto-programs",
+        "//src/json",
+        "//src/langapi",
+        "//src/linking",
+        "//src/util",
+    ],
+)
