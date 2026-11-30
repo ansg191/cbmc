@@ -52,3 +52,17 @@ alias(
     name = "cprover-api-cpp",
     actual = "//src/libcprover-cpp:cprover-api-cpp",
 )
+
+# Declarations of the CPROVER primitives (__CPROVER_assume etc.) for ordinary
+# compilers and IDEs, included as <cprover.h>. Not part of upstream CBMC; see
+# //bazel/cprover_header.
+alias(
+    name = "cprover_header",
+    actual = "//bazel/cprover_header",
+)
+
+# The header as a file, e.g. to pass its directory to cbmc with -I.
+alias(
+    name = "cprover.h",
+    actual = "//bazel/cprover_header:cprover.h",
+)

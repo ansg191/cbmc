@@ -1,0 +1,30 @@
+"""A header declaring the CPROVER primitives for ordinary compilers.
+
+CBMC has `__CPROVER_assume`, `__CPROVER_assert` etc. built in, so sources
+using them are rejected by other compilers and flagged by IDEs. This header
+(which is not part of upstream CBMC) declares them whenever the file is not
+being processed by CBMC. The declarations are taken from the CBMC sources, so
+they always match the release being built.
+"""
+
+load("@rules_cc//cc:cc_library.bzl", "cc_library")
+
+package(default_visibility = ["//visibility:public"])
+
+genrule(
+    name = "generate",
+    srcs = [
+        "prefix.h.in",
+        "//src/ansi-c:cprover_builtin_headers.h",
+        "suffix.h.in",
+    ],
+    outs = ["cprover.h"],
+    cmd = "cat $(SRCS) > $@",
+)
+
+# Use as `#include <cprover.h>`.
+cc_library(
+    name = "cprover_header",
+    hdrs = ["cprover.h"],
+    includes = ["."],
+)

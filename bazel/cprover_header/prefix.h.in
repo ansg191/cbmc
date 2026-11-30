@@ -1,0 +1,53 @@
+// Declarations of the CPROVER primitives for ordinary compilers and IDEs.
+//
+// This file is generated: the declarations between the two marked sections
+// are copied from src/ansi-c/cprover_builtin_headers.h.
+//
+// CBMC and goto-cc have these primitives built in and define __CPROVER__ when
+// preprocessing, in which case this header is empty. It still has to be found
+// then, so pass its directory to those tools with -I.
+//
+// The declarations have no definitions: code using them can be compiled by an
+// ordinary compiler (and understood by an IDE), but not linked.
+//
+// Not covered, because they are syntax rather than functions or types:
+// quantifiers (__CPROVER_forall, __CPROVER_exists), __CPROVER_bitvector and
+// the other CPROVER-specific types. Guard code using them with
+// #ifdef __CPROVER__.
+
+#ifndef CPROVER_H
+#define CPROVER_H
+
+#ifndef __CPROVER__
+
+#include <stddef.h>
+
+#ifdef __cplusplus
+#define __CPROVER_bool bool
+#define __CPROVER_thread_local thread_local
+#else
+#define __CPROVER_bool _Bool
+#define __CPROVER_thread_local _Thread_local
+#endif
+
+#define __CPROVER_size_t size_t
+
+// Contract clauses annotate declarations and loops and have no meaning to an
+// ordinary compiler.
+#define __CPROVER_requires(...)
+#define __CPROVER_ensures(...)
+#define __CPROVER_assigns(...)
+#define __CPROVER_frees(...)
+#define __CPROVER_loop_invariant(...)
+#define __CPROVER_decreases(...)
+
+// `__CPROVER_atomic { ... }` becomes a plain block.
+#define __CPROVER_atomic
+
+// Some of the declarations spell out _Bool, which C++ does not have.
+#ifdef __cplusplus
+#define _Bool bool
+extern "C" {
+#endif
+
+// ---- begin src/ansi-c/cprover_builtin_headers.h ----

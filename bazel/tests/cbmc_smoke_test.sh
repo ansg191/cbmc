@@ -1,14 +1,20 @@
 #!/usr/bin/env bash
-# Usage: cbmc_smoke_test.sh <cbmc> <program.c>
+# Usage: cbmc_smoke_test.sh <cbmc> <program.c> [header]
 #
-# Checks that cbmc reports exactly the expected failing assertion.
+# Checks that cbmc reports exactly the expected failing assertion. If a header
+# is given, its directory is added to the include path.
 
 set -uo pipefail
 
 cbmc=$1
 program=$2
 
-output=$("$cbmc" "$program" 2>&1)
+options=()
+if [ "$#" -ge 3 ]; then
+  options+=(-I "$(dirname "$3")")
+fi
+
+output=$("$cbmc" ${options[@]+"${options[@]}"} "$program" 2>&1)
 status=$?
 
 echo "$output"

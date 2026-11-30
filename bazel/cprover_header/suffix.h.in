@@ -1,0 +1,10 @@
+// ---- end src/ansi-c/cprover_builtin_headers.h ----
+
+#ifdef __cplusplus
+}
+#undef _Bool
+#endif
+
+#endif // !__CPROVER__
+
+#endif // CPROVER_H
