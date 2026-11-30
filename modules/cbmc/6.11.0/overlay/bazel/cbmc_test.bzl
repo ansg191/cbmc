@@ -1,10 +1,17 @@
 """A test rule running CBMC on C sources.
 
-CBMC normally runs the system's `gcc` or `clang` to preprocess its inputs,
-which fails in builds that use a hermetic C toolchain. `cbmc_test` instead
-preprocesses the sources at build time with the C toolchain Bazel has
-selected, and gives CBMC the preprocessed files, which it does not run a
-compiler for.
+CBMC normally runs the system's `gcc` or `clang`, both to preprocess its
+inputs and to preprocess its models of C library functions (`malloc`,
+`strlen`, ...) when the program calls them. That fails in builds that use a
+hermetic C toolchain, and for the library models it fails quietly: CBMC
+reports "preprocessing failed" and carries on with those functions left
+without a body.
+
+`cbmc_test` therefore does both steps at build time with the C toolchain
+Bazel has selected: the sources are preprocessed and compiled into a goto
+binary, to which the library models are added. The test then runs CBMC on
+that goto binary, which needs no compiler, and fails if CBMC attempts to run
+one after all.
 
 Example:
 
@@ -37,6 +44,11 @@ load("@rules_cc//cc:find_cc_toolchain.bzl", "find_cc_toolchain", "use_cc_toolcha
 load("@rules_cc//cc/common:cc_common.bzl", "cc_common")
 load("@rules_cc//cc/common:cc_info.bzl", "CcInfo")
 
+# CBMC itself preprocesses with nothing but -D__CPROVER__. Toolchains commonly
+# add _FORTIFY_SOURCE, which makes libc headers redirect calls such as memcpy
+# to compiler-specific checking variants; that is of no use to a verifier.
+_PREPROCESSOR_FLAGS = ["-D__CPROVER__", "-U_FORTIFY_SOURCE"]
+
 # Exit codes of cbmc.
 _EXIT_CODES = {
     "success": 0,
@@ -56,7 +68,7 @@ def _preprocess(ctx, cc_toolchain, feature_configuration, compilation_context, s
         output_file = out.path,
         # -E makes the compiler stop after preprocessing, whatever else the
         # toolchain puts on the command line of a compile action.
-        user_compile_flags = ["-E", "-D__CPROVER__"] + ctx.attr.copts,
+        user_compile_flags = ["-E"] + _PREPROCESSOR_FLAGS + ctx.attr.copts,
         include_directories = compilation_context.includes,
         quote_include_directories = depset(
             [".", ctx.bin_dir.path],
@@ -108,6 +120,106 @@ def _preprocess(ctx, cc_toolchain, feature_configuration, compilation_context, s
 def _shell_quote(arg):
     return "'" + arg.replace("'", "'\\''") + "'"
 
+def _native_compiler_shims(ctx, cc_toolchain, feature_configuration):
+    """Creates `gcc` and `clang` executables that run the toolchain's compiler.
+
+    The CBMC tools run their preprocessor by one of these names, looked up on
+    PATH. The shims add the flags the toolchain needs to find its headers.
+    Their paths are relative to the execution root, which is where the tools
+    are run from.
+
+    Returns:
+      A struct with the shims' directory, the shims and the environment the
+      compiler has to be run in.
+    """
+    variables = cc_common.create_compile_variables(
+        feature_configuration = feature_configuration,
+        cc_toolchain = cc_toolchain,
+        user_compile_flags = _PREPROCESSOR_FLAGS,
+    )
+    command = [cc_common.get_tool_for_action(
+        feature_configuration = feature_configuration,
+        action_name = ACTION_NAMES.c_compile,
+    )] + [
+        flag
+        for flag in cc_common.get_memory_inefficient_command_line(
+            feature_configuration = feature_configuration,
+            action_name = ACTION_NAMES.c_compile,
+            variables = variables,
+        )
+        if flag != "-c"
+    ]
+    content = "#!/bin/sh\nexec {} \"$@\"\n".format(
+        " ".join([_shell_quote(arg) for arg in command]),
+    )
+
+    shims = []
+    for name in ["gcc", "clang"]:
+        shim = ctx.actions.declare_file("{}.cbmc/bin/{}".format(ctx.label.name, name))
+        ctx.actions.write(shim, content, is_executable = True)
+        shims.append(shim)
+
+    return struct(
+        directory = shims[0].dirname,
+        files = shims,
+        env = cc_common.get_environment_variables(
+            feature_configuration = feature_configuration,
+            action_name = ACTION_NAMES.c_compile,
+            variables = variables,
+        ),
+    )
+
+def _goto_binary(ctx, cc_toolchain, feature_configuration, preprocessed):
+    """Registers an action compiling `preprocessed` into a goto binary.
+
+    The goto binary includes CBMC's models of the C library functions used.
+    """
+    shims = _native_compiler_shims(ctx, cc_toolchain, feature_configuration)
+    compiled = ctx.actions.declare_file("{0}.cbmc/{0}.nolib.gb".format(ctx.label.name))
+    out = ctx.actions.declare_file("{0}.cbmc/{0}.gb".format(ctx.label.name))
+    log = ctx.actions.declare_file("{0}.cbmc/{0}.log".format(ctx.label.name))
+
+    args = ctx.actions.args()
+    args.add(shims.directory)
+    args.add(log)
+    args.add(ctx.executable._goto_cc)
+    args.add(ctx.executable._goto_instrument)
+    args.add(compiled)
+    args.add(out)
+    args.add_all(preprocessed)
+
+    ctx.actions.run_shell(
+        command = """
+shims=$1 log=$2 goto_cc=$3 goto_instrument=$4 compiled=$5 out=$6
+shift 6
+PATH="$PWD/$shims:/bin:/usr/bin"
+export PATH
+if ! { "$goto_cc" -o "$compiled" "$@" &&
+       "$goto_instrument" --add-library "$compiled" "$out"; } > "$log" 2>&1; then
+  cat "$log" >&2
+  exit 1
+fi
+# The tools only report a failure to preprocess the library models; the
+# functions concerned would silently be left without a body.
+if grep -q "preprocessing failed" "$log"; then
+  cat "$log" >&2
+  echo "error: CBMC's models of C library functions could not be preprocessed" >&2
+  exit 1
+fi
+""",
+        arguments = [args],
+        env = shims.env,
+        inputs = depset(
+            preprocessed + shims.files,
+            transitive = [cc_toolchain.all_files],
+        ),
+        outputs = [compiled, out, log],
+        tools = [ctx.executable._goto_cc, ctx.executable._goto_instrument],
+        mnemonic = "CbmcGotoBinary",
+        progress_message = "Compiling goto binary %{output}",
+    )
+    return out
+
 def _cbmc_test_impl(ctx):
     cc_toolchain = find_cc_toolchain(ctx)
     feature_configuration = cc_common.configure_features(
@@ -134,16 +246,36 @@ def _cbmc_test_impl(ctx):
         for src in ctx.files.srcs
     ]
 
+    goto_binary = _goto_binary(ctx, cc_toolchain, feature_configuration, preprocessed)
+
     # Paths are relative to the test's working directory, the main
     # repository's directory in the runfiles tree.
-    command = [ctx.executable._cbmc.short_path] + [f.short_path for f in preprocessed]
+    command = [ctx.executable._cbmc.short_path, goto_binary.short_path]
     runner = ctx.actions.declare_file(ctx.label.name + ".sh")
     ctx.actions.write(
         output = runner,
         is_executable = True,
         content = """#!/bin/sh
-{command} "$@"
+output="${{TEST_TMPDIR:-/tmp}}/cbmc_output.$$"
+{command} "$@" > "$output" 2>&1
 status=$?
+
+# A function for which CBMC has a model but which the goto binary lacks
+# (because an option given here introduced a call to it) makes CBMC run a
+# compiler now. Should that fail, CBMC only says so and continues with the
+# function left without a body, so treat it as an error.
+preprocessing_failed=0
+while IFS= read -r line; do
+  printf '%s\\n' "$line"
+  case "$line" in
+    *"preprocessing failed"*) preprocessing_failed=1 ;;
+  esac
+done < "$output"
+
+if [ "$preprocessing_failed" -ne 0 ]; then
+  echo "{label}: cbmc could not preprocess its models of C library functions; the result above is not reliable" >&2
+  exit 1
+fi
 if [ "$status" -ne {expected} ]; then
   echo "{label}: expected cbmc to exit with {expected} (verification {result}), got $status" >&2
   exit 1
@@ -156,7 +288,7 @@ fi
         ),
     )
 
-    runfiles = ctx.runfiles(files = preprocessed + ctx.files.data)
+    runfiles = ctx.runfiles(files = [goto_binary] + ctx.files.data)
     runfiles = runfiles.merge(ctx.attr._cbmc[DefaultInfo].default_runfiles)
     for data in ctx.attr.data:
         runfiles = runfiles.merge(data[DefaultInfo].default_runfiles)
@@ -166,7 +298,10 @@ fi
             executable = runner,
             runfiles = runfiles,
         ),
-        OutputGroupInfo(preprocessed = depset(preprocessed)),
+        OutputGroupInfo(
+            goto_binary = depset([goto_binary]),
+            preprocessed = depset(preprocessed),
+        ),
     ]
 
 _cbmc_test = rule(
@@ -205,6 +340,16 @@ matches `expected_result`. Options for CBMC go into `args`.""",
             default = Label("//:cbmc"),
             executable = True,
             cfg = "target",
+        ),
+        "_goto_cc": attr.label(
+            default = Label("//:goto-cc"),
+            executable = True,
+            cfg = "exec",
+        ),
+        "_goto_instrument": attr.label(
+            default = Label("//:goto-instrument"),
+            executable = True,
+            cfg = "exec",
         ),
     },
     fragments = ["cpp"],

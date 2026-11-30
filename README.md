@@ -28,9 +28,15 @@ Public targets:
 | `@cbmc//:cprover_header` | `<cprover.h>`: declares `__CPROVER_assume` etc. for ordinary compilers and IDEs |
 | `@cbmc//:cprover.h` | that header as a file, to pass its directory to `cbmc -I` |
 
-`cbmc` and `goto-cc` run `gcc` or `clang` from `PATH` to preprocess C sources.
-Where there is none (hermetic C toolchains), use `cbmc_test`, which
-preprocesses with the C toolchain Bazel selected:
+`cbmc` and `goto-cc` run `gcc` or `clang` from `PATH`, both to preprocess C
+sources and to preprocess CBMC's models of C library functions (`malloc`,
+`strlen`, ...). Without a compiler the latter fails quietly: CBMC prints
+"preprocessing failed" and treats those functions as having no body.
+
+Where there is no compiler on `PATH` (hermetic C toolchains), use `cbmc_test`.
+It preprocesses the sources and resolves the library models at build time
+with the C toolchain Bazel selected, and runs `cbmc` on the resulting goto
+binary:
 
 ```starlark
 load("@cbmc//bazel:cbmc_test.bzl", "cbmc_test")
@@ -48,6 +54,9 @@ cbmc_test(
 
 `deps` only provide headers, include paths and defines; nothing is linked.
 Use `expected_result = "failure"` for proofs that must find a violation.
+`args` are passed to `cbmc` running on a goto binary, so options that affect
+parsing (`-D`, `--arch`, ...) have no effect there; use `copts`/`defines`.
+The test fails if `cbmc` reports a preprocessing failure at run time.
 
 `cbmc_test` also declares a `cc_library` named `<name>_cc` with the same
 sources, so that IDEs analyse them and the ordinary compiler checks them. Pass

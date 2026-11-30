@@ -101,3 +101,15 @@ cbmc_test(
     expected_result = "failure",
     deps = ["//:cprover_header"],
 )
+
+# The models of malloc, strlen etc. must be resolved at build time; see the
+# comment in the source.
+cbmc_test(
+    name = "cbmc_test_library_models_test",
+    srcs = ["proof_library.c"],
+    args = [
+        "--bounds-check",
+        "--pointer-check",
+    ],
+    deps = ["//:cprover_header"],
+)
